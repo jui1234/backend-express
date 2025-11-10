@@ -1,7 +1,7 @@
 const asyncHandler=require("express-async-handler")
 const Contacts=require("../models/contactModel")
 const getContact=asyncHandler(async(req,res)=>{
-    const contactList=await Contacts.find();
+    const contactList=await Contacts.find({user_id:req.user.id});
     res.status(200).json(contactList)
 })
 
@@ -13,7 +13,7 @@ const createContact=asyncHandler(async(req,res,next)=>{
        return next(error)
     }
     const contactCreate=await Contacts.create({
-        name,salary,email
+        name,salary,email,user_id:req.user.id
     })
     res.status(201).json({
         sucess:true,
@@ -39,6 +39,12 @@ const updateContact=asyncHandler(async(req,res,next)=>{
         error.statusCode=404;
         return next(error)
     }
+    if(contactGet.user_id.toString()!==req.user.id){
+        res.status(403).json({
+            sucess:false,
+            message:"User don't have permission to update other user's contact"
+        })
+    }
     const contactUpdate=await Contacts.findByIdAndUpdate(
         req.params.id,
         req.body,
@@ -56,6 +62,13 @@ const deleteContact=asyncHandler(async(req,res,next)=>{
     if(!contactGet){
         const error=new Error("ID Not Found")
         next(error)
+    }
+
+    if(contactGet.user_id.toString()!==req.user.id){
+        res.status(403).json({
+            sucess:false,
+            message:"User don't have permission to delete other user's contact"
+        })
     }
 
     const ContactDelete=await Contacts.findByIdAndDelete(
